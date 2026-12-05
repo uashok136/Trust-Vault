@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | Access denied{% endblock %}
+{% block content %}
+<div class="card auth-card">
+    <h1>Access denied</h1>
+    <p class="muted">You do not have permission to perform this action.</p>
+    <a class="btn" href="{% url 'document_list' %}">Back to my documents</a>
+</div>
+{% endblock %}

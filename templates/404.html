@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | Not found{% endblock %}
+{% block content %}
+<div class="card auth-card">
+    <h1>Not found</h1>
+    <p class="muted">
+        This page or document does not exist, or you do not have access to it.
+    </p>
+    <a class="btn" href="{% url 'document_list' %}">Back to my documents</a>
+</div>
+{% endblock %}

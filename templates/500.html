@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | Server error{% endblock %}
+{% block content %}
+<div class="card auth-card">
+    <h1>Something went wrong</h1>
+    <p class="muted">An unexpected error occurred. Please try again.</p>
+    <a class="btn" href="{% url 'home' %}">Go to TrustVault</a>
+</div>
+{% endblock %}
