@@ -1,0 +1,7 @@
+Django>=6.1,<6.2
+python-dotenv>=1.2,<2.0
+supabase>=2.34,<3.0
+cryptography>=46.0
+psycopg[binary]>=3.2,<4.0
+gunicorn>=23.0,<25.0
+whitenoise>=6.8,<7.0
