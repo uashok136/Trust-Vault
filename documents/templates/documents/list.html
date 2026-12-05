@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | My Documents{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="flex-between">
+        <div>
+            <h1>My documents</h1>
+            <p class="muted">Documents you upload are private until you explicitly share them.</p>
+        </div>
+        <a class="btn" href="{% url 'document_upload' %}">+ Upload document</a>
+    </div>
+
+    {% if owned_documents %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">File</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Size</th>
+                    <th scope="col">Shares</th>
+                    <th scope="col">Uploaded</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for doc in owned_documents %}
+                <tr>
+                    <td><a href="{% url 'document_detail' doc.id %}">{{ doc.title }}</a></td>
+                    <td>{{ doc.original_filename }}</td>
+                    <td><span class="badge">{{ doc.content_type }}</span></td>
+                    <td>{{ doc.human_size }}</td>
+                    <td>{{ doc.shares.count }}</td>
+                    <td>{{ doc.uploaded_at|date:"Y-m-d H:i" }}</td>
+                    <td>
+                        <div class="actions">
+                            <a class="btn btn-sm" href="{% url 'document_detail' doc.id %}">Manage</a>
+                            <a class="btn btn-secondary btn-sm" href="{% url 'document_view_file' doc.id %}"
+                               target="_blank" rel="noopener noreferrer">Open</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <div class="empty-state">
+            You haven't uploaded any documents yet.
+            <a href="{% url 'document_upload' %}">Upload your first document</a>.
+        </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Shared with me</h2>
+    <p class="muted">Documents colleagues have granted you access to.</p>
+
+    {% if shared_entries %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">Owner</th>
+                    <th scope="col">Permission</th>
+                    <th scope="col">Shared at</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for share in shared_entries %}
+                <tr>
+                    <td><a href="{% url 'document_detail' share.document.id %}">{{ share.document.title }}</a></td>
+                    <td>{{ share.document.owner.username }}</td>
+                    <td>
+                        {% if share.permission == 'DOWNLOAD' %}
+                            <span class="badge badge-download">View &amp; download</span>
+                        {% else %}
+                            <span class="badge badge-view">View only</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ share.updated_at|date:"Y-m-d H:i" }}</td>
+                    <td>
+                        <div class="actions">
+                            <a class="btn btn-sm" href="{% url 'document_detail' share.document.id %}">Open</a>
+                            <a class="btn btn-secondary btn-sm" href="{% url 'document_view_file' share.document.id %}"
+                               target="_blank" rel="noopener noreferrer">View</a>
+                            {% if share.permission == 'DOWNLOAD' %}
+                                <a class="btn btn-sm" href="{% url 'document_download_file' share.document.id %}">Download</a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <div class="empty-state">No documents are currently shared with you.</div>
+    {% endif %}
+</div>
+
+{% if request.user.is_superuser %}
+<div class="card">
+    <h2>Admin &middot; all documents</h2>
+    <p class="muted">
+        Administrators may manage sharing and deletion for any document. Admin
+        status does not grant the ability to read file contents.
+    </p>
+
+    {% if admin_documents %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">Owner</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Uploaded</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for doc in admin_documents %}
+                <tr>
+                    <td>{{ doc.title }}</td>
+                    <td>{{ doc.owner.username }}</td>
+                    <td><span class="badge">{{ doc.content_type }}</span></td>
+                    <td>{{ doc.uploaded_at|date:"Y-m-d H:i" }}</td>
+                    <td><a class="btn btn-sm" href="{% url 'document_detail' doc.id %}">Manage</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <div class="empty-state">No documents in the system yet.</div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

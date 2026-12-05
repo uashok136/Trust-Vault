@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | Upload document{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <h1>Upload a confidential document</h1>
+    <p class="muted">
+        Files are private by default. Only you can open them until you grant
+        another user access.
+    </p>
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        {% for field in form %}
+            <label for="{{ field.id_for_label }}">
+                {{ field.label }}{% if field.field.required %} <span aria-hidden="true">*</span>{% endif %}
+            </label>
+            {{ field }}
+            {{ field.errors }}
+        {% endfor %}
+
+        <p class="help">
+            Allowed types: PDF, PNG, JPG, WEBP, TXT, MD, CSV, DOCX, XLSX.
+            Maximum size: {{ max_upload_mb }} MB.
+        </p>
+
+        <div class="flex-between" style="margin-top: 8px;">
+            <a href="{% url 'document_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn">Upload privately</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

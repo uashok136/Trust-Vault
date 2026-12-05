@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | {{ document.title }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="flex-between">
+        <div>
+            <h1>{{ document.title }}</h1>
+            <p class="muted">
+                Owner: <strong>{{ document.owner.username }}</strong> &middot;
+                {{ document.original_filename }} &middot;
+                {{ document.human_size }} &middot;
+                {{ document.content_type }}
+            </p>
+            <p class="muted">
+                Your access:
+                {% if effective_permission == 'OWNER' %}
+                    <span class="badge badge-owner">Owner</span>
+                {% elif effective_permission == 'DOWNLOAD' %}
+                    <span class="badge badge-download">View &amp; download</span>
+                {% elif effective_permission == 'VIEW' %}
+                    <span class="badge badge-view">View only</span>
+                {% elif is_manager %}
+                    <span class="badge badge-admin">Admin &middot; manage only</span>
+                {% endif %}
+            </p>
+        </div>
+        <div class="actions">
+            {% if can_view and inline_supported %}
+                <a class="btn btn-secondary" href="{% url 'document_view_file' document.id %}"
+                   target="_blank" rel="noopener noreferrer">Open inline</a>
+            {% endif %}
+            {% if can_download %}
+                <a class="btn" href="{% url 'document_download_file' document.id %}">Download</a>
+            {% endif %}
+            {% if is_manager %}
+                <a class="btn btn-ghost" href="{% url 'audit_list' %}?document={{ document.id }}">Audit trail</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if is_manager and not can_view %}
+        <div class="notice" role="status">
+            You are managing this document as an administrator. Being an admin does
+            not grant access to the file contents &mdash; only the owner and users
+            explicitly granted access can open or download it.
+        </div>
+    {% endif %}
+
+    {% if inline_supported %}
+        <div class="preview">
+            <iframe src="{% url 'document_view_file' document.id %}"
+                    title="Preview of {{ document.title }}"></iframe>
+        </div>
+    {% elif can_view %}
+        <p class="muted" style="margin-top:16px;">
+            This file type cannot be previewed in the browser.
+            {% if can_download %}Download it to view the contents.{% else %}Ask the owner for download permission if you need the file.{% endif %}
+        </p>
+    {% endif %}
+</div>
+
+{% if is_manager %}
+<div class="card">
+    <h2>Share this document</h2>
+    <p class="muted">Grant view-only or view-and-download access to a specific colleague.</p>
+
+    <form method="post" action="{% url 'document_share' document.id %}">
+        {% csrf_token %}
+        <label for="{{ share_form.username.id_for_label }}">Colleague username</label>
+        {{ share_form.username }}
+
+        <label for="{{ share_form.permission.id_for_label }}">Permission level</label>
+        {{ share_form.permission }}
+
+        <button type="submit" class="btn">Grant / update access</button>
+    </form>
+
+    <h3>Active shares</h3>
+    {% if shares %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">User</th>
+                    <th scope="col">Permission</th>
+                    <th scope="col">Updated</th>
+                    <th scope="col">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for share in shares %}
+                <tr>
+                    <td>{{ share.shared_with.username }}</td>
+                    <td>
+                        {% if share.permission == 'DOWNLOAD' %}
+                            <span class="badge badge-download">View &amp; download</span>
+                        {% else %}
+                            <span class="badge badge-view">View only</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ share.updated_at|date:"Y-m-d H:i" }}</td>
+                    <td>
+                        <form method="post" action="{% url 'document_revoke' document.id share.shared_with.id %}"
+                              class="inline-form"
+                              onsubmit="return confirm('Revoke access for {{ share.shared_with.username|escapejs }}? This takes effect immediately.');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger btn-sm">Revoke</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <div class="empty-state">Not shared with anyone. Only you can access this file.</div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Danger zone</h2>
+    <p class="muted">
+        Deleting removes the file and revokes every share immediately. The audit
+        trail is preserved and cannot be edited or removed.
+    </p>
+    <form method="post" action="{% url 'document_delete' document.id %}"
+          onsubmit="return confirm('Delete &quot;{{ document.title|escapejs }}&quot; permanently? This revokes all access immediately.');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Delete document</button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}
