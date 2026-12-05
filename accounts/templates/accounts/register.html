@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | Create account{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    <h1>Create your account</h1>
+    <p class="muted">Documents you upload are private until you explicitly share them.</p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        {% for field in form %}
+            <label for="{{ field.id_for_label }}">
+                {{ field.label }}{% if field.field.required %} <span aria-hidden="true">*</span>{% endif %}
+            </label>
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text|safe }}</div>{% endif %}
+            {{ field.errors }}
+        {% endfor %}
+
+        <button type="submit" class="btn" style="width:100%;">Create account</button>
+    </form>
+
+    <p class="muted" style="margin-top:16px;">
+        Already registered? <a href="{% url 'login' %}">Sign in</a>.
+    </p>
+</div>
+{% endblock %}

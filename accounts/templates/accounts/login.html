@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | Sign in{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    <h1>Sign in</h1>
+    <p class="muted">Access your private documents and files shared with you.</p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.GET.next }}">
+
+        <label for="id_username">Username</label>
+        <input type="text" id="id_username" name="username" autocomplete="username"
+               required autofocus value="{{ request.POST.username|default:'' }}">
+
+        <label for="id_password">Password</label>
+        <input type="password" id="id_password" name="password"
+               autocomplete="current-password" required>
+
+        <button type="submit" class="btn" style="width:100%;">Sign in</button>
+    </form>
+
+    <p class="muted" style="margin-top:16px;">
+        No account yet? <a href="{% url 'register' %}">Create one</a>.
+    </p>
+</div>
+{% endblock %}
