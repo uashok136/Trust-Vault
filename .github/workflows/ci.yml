@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: trustvault
+          POSTGRES_USER: trustvault
+          POSTGRES_PASSWORD: trustvault
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U trustvault -d trustvault"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SECRET_KEY: ci-only-9f4b7c2e8a1d6f3b5c0e7a2d9f4b8c1e6a3d7f2b5c8e1a4d9f6b3c7e2a5d8f1b
+      DEBUG: "True"
+      ALLOWED_HOSTS: "localhost,127.0.0.1,testserver"
+      DATABASE_URL: "postgresql://trustvault:trustvault@127.0.0.1:5432/trustvault"
+      DB_SSLMODE: disable
+      DOCUMENT_STORAGE_BACKEND: local
+      TRUST_PROXY_HEADERS: "False"
+      ENFORCE_PROD_CONFIG: "False"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Django system checks
+        run: python manage.py check
+
+      - name: Migration drift check
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Test suite
+        run: python manage.py test --verbosity 2
+
+      - name: Apply migrations and verify audit chain
+        run: |
+          python manage.py migrate --noinput
+          python manage.py createcachetable
+          python manage.py verify_audit_chain
+
+  deploy-check:
+    name: Production config check
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ci-only-1a4d9f6b3c7e2a5d8f1b4c7e0a3d6f9b2c5e8a1d4f7b0c3e6a9d2f5b8c1e4a7d
+      DEBUG: "False"
+      ALLOWED_HOSTS: "example.com"
+      CSRF_TRUSTED_ORIGINS: "https://example.com"
+      DATABASE_URL: "postgresql://user:pass@127.0.0.1:5432/trustvault"
+      DB_SSLMODE: disable
+      DOCUMENT_STORAGE_BACKEND: supabase
+      SUPABASE_URL: "https://example.supabase.co"
+      SUPABASE_SECRET_KEY: "ci-dummy-service-key"
+      SUPABASE_BUCKET_NAME: trustvault-documents
+      USE_DB_CACHE: "True"
+      TRUST_PROXY_HEADERS: "True"
+      ENFORCE_PROD_CONFIG: "True"
+      SECURE_SSL_REDIRECT: "True"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Collect static files
+        run: python manage.py collectstatic --noinput
+
+      - name: Deploy checks
+        run: python manage.py check --deploy --fail-level WARNING
