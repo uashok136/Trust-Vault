@@ -1,4 +1,6 @@
-﻿from django.conf import settings
+﻿import logging
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
@@ -41,6 +43,8 @@ from .security import (
 )
 from .tokens import email_verification_token
 from .email_otp import issue_email_otp, verify_email_otp
+
+logger = logging.getLogger(__name__)
 
 LOGIN_RATE_LIMIT_MAX = 15
 LOGIN_RATE_LIMIT_WINDOW = 300  # 5 minutes
@@ -139,6 +143,7 @@ def register_view(request):
                 try:
                     _send_verification_email(request, user)
                 except Exception:
+                    logger.exception('Failed to send verification email for user %s', user.pk)
                     messages.warning(request, 'Account created, but we could not send the verification email. Please use "Resend verification email".')
                     return redirect('resend_verification')
                 messages.success(request, 'Account created. Check your email to verify your address before signing in.')
@@ -173,7 +178,7 @@ def resend_verification_view(request):
                     try:
                         _send_verification_email(request, user)
                     except Exception:
-                        pass
+                        logger.exception('Failed to resend verification email for user %s', user.pk)
             messages.success(request, 'If an account with that email needs verification, a verification email has been sent.')
             return redirect('verify_email_sent')
     else:
@@ -323,7 +328,7 @@ def email_otp_request_view(request):
                             fail_silently=False,
                         )
                     except Exception:
-                        pass
+                        logger.exception('Failed to send email sign-in code to %s', email)
             request.session[EMAIL_OTP_SESSION_EMAIL] = email
             request.session[EMAIL_OTP_SESSION_TS] = int(timezone.now().timestamp())
             request.session.modified = True
