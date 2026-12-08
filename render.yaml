@@ -49,15 +49,16 @@ services:
         sync: false
       - key: SUPABASE_BUCKET_NAME
         value: trustvault-documents
-      # Gmail SMTP for verification, password reset, and email sign-in codes.
-      # NOTE: Render Free web services block outbound ports 465/587, so Gmail SMTP
-      # only works on a paid instance type. Fill the sync:false secrets in the dashboard.
+      # Brevo SMTP relay for verification, password reset, and email sign-in codes.
+      # Render Free blocks outbound ports 465/587, but allows port 2525, which Brevo
+      # supports. EMAIL_HOST_USER is the Brevo SMTP login and EMAIL_HOST_PASSWORD
+      # is the Brevo SMTP key (not an API key). Fill sync:false secrets in the dashboard.
       - key: EMAIL_BACKEND
         value: django.core.mail.backends.smtp.EmailBackend
       - key: EMAIL_HOST
-        value: smtp.gmail.com
+        value: smtp-relay.brevo.com
       - key: EMAIL_PORT
-        value: "587"
+        value: "2525"
       - key: EMAIL_USE_TLS
         value: "True"
       - key: EMAIL_USE_SSL
