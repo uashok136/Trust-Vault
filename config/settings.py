@@ -174,6 +174,7 @@ EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '20'))
 _default_from = EMAIL_HOST_USER or 'no-reply@trustvault.local'
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', f'TrustVault <{_default_from}>')
 SERVER_EMAIL = os.getenv('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
+EMAIL_TEST_TOKEN = os.getenv('EMAIL_TEST_TOKEN', '')
 PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT', str(60 * 60)))  # 1 hour
 EMAIL_VERIFICATION_TIMEOUT = int(os.getenv('EMAIL_VERIFICATION_TIMEOUT', str(60 * 60 * 24)))  # 24 hours
 REQUIRE_EMAIL_VERIFICATION = _env_bool('REQUIRE_EMAIL_VERIFICATION', default=not DEBUG)

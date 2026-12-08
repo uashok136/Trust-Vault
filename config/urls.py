@@ -4,6 +4,8 @@ from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import include, path
 
+from . import views as config_views
+
 
 def root_redirect(request):
     if request.user.is_authenticated:
@@ -23,6 +25,7 @@ def healthz(request):
 urlpatterns = [
     path('', root_redirect, name='home'),
     path('healthz/', healthz, name='healthz'),
+    path('healthz/email-test/', config_views.email_test, name='email_test'),
     path('admin/', admin.site.urls),
     path('accounts/', include('accounts.urls')),
     path('documents/', include('documents.urls')),
