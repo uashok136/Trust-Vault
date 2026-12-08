@@ -1,35 +1,146 @@
 {% extends "base.html" %}
-{% block title %}TrustVault | Upload document{% endblock %}
+{% block title %}TrustVault | Upload Document{% endblock %}
+
+{% block extra_head %}
+<style>
+    .dropzone {
+        border: 2px dashed var(--border-strong);
+        border-radius: var(--radius);
+        background: var(--surface-alt);
+        padding: 28px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background 0.15s ease;
+        margin-bottom: 14px;
+    }
+    .dropzone.dragover,
+    .dropzone:hover {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+    }
+    .dropzone-file {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        overflow: hidden;
+    }
+    .file-preview {
+        display: none;
+        margin-top: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--primary);
+    }
+    .security-notes {
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 12px 14px;
+        font-size: 13px;
+        color: var(--ink-soft);
+        margin-bottom: 18px;
+    }
+    .security-notes ul {
+        margin: 6px 0 0;
+        padding-left: 18px;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="card" style="max-width: 600px; margin: 0 auto;">
-    <h1>Upload a confidential document</h1>
-    <p class="muted">
-        Files are private by default. Only you can open them until you grant
-        another user access.
-    </p>
+<div style="max-width: 620px; margin: 0 auto;">
+    <div style="margin-bottom: 14px;">
+        <a href="{% url 'document_list' %}" class="muted" style="text-decoration: none; font-weight: 600;">&larr; Back to My Documents</a>
+    </div>
 
-    <form method="post" enctype="multipart/form-data" novalidate>
-        {% csrf_token %}
-        {{ form.non_field_errors }}
+    <div class="card">
+        <h1 class="page-title" style="font-size: 22px;">Upload Confidential Document</h1>
+        <p class="page-subtitle" style="margin-bottom: 20px;">Stored privately in non-public storage under a server-generated UUID path.</p>
 
-        {% for field in form %}
-            <label for="{{ field.id_for_label }}">
-                {{ field.label }}{% if field.field.required %} <span aria-hidden="true">*</span>{% endif %}
-            </label>
-            {{ field }}
-            {{ field.errors }}
-        {% endfor %}
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
 
-        <p class="help">
-            Allowed types: PDF, PNG, JPG, WEBP, TXT, MD, CSV, DOCX, XLSX.
-            Maximum size: {{ max_upload_mb }} MB.
-        </p>
+            <label for="{{ form.title.id_for_label }}">Document Title</label>
+            {{ form.title }}
+            {{ form.title.errors }}
 
-        <div class="flex-between" style="margin-top: 8px;">
-            <a href="{% url 'document_list' %}" class="btn btn-secondary">Cancel</a>
-            <button type="submit" class="btn">Upload privately</button>
-        </div>
-    </form>
+            <label for="{{ form.file.id_for_label }}">Select File</label>
+            <div id="dropzone" class="dropzone" role="button" tabindex="0">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <div style="font-weight: 600; margin-top: 8px;">Click to choose a file or drag &amp; drop here</div>
+                <div class="muted" style="margin-top: 4px;">PDF, PNG, JPG, WEBP, TXT, MD, CSV, DOCX, XLSX · Max {{ max_upload_mb|default:10 }} MB</div>
+                <div id="selectedFileLabel" class="file-preview"></div>
+            </div>
+            <input id="{{ form.file.id_for_label }}" class="dropzone-file" type="file" name="{{ form.file.html_name }}" required>
+            {{ form.file.errors }}
+
+            <div class="security-notes">
+                <strong>Server protections applied on upload:</strong>
+                <ul>
+                    <li>Private by default — unreachable by any other account until shared.</li>
+                    <li>Magic-byte signature check &amp; active script rejection (no HTML/SVG/JS).</li>
+                    <li>Immutable <code>UPLOAD</code> audit log recorded atomically.</li>
+                </ul>
+            </div>
+
+            <div class="flex-between">
+                <a href="{% url 'document_list' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn">Upload Privately</button>
+            </div>
+        </form>
+    </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    var dropzone = document.getElementById('dropzone');
+    var fileInput = document.getElementById('{{ form.file.id_for_label }}');
+    var label = document.getElementById('selectedFileLabel');
+    if (!dropzone || !fileInput) return;
+
+    function showFile(file) {
+        if (!file) return;
+        var kb = (file.size / 1024).toFixed(1);
+        label.textContent = 'Selected: ' + file.name + ' (' + kb + ' KB)';
+        label.style.display = 'block';
+    }
+
+    dropzone.addEventListener('click', function () { fileInput.click(); });
+    dropzone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+        }
+    });
+    fileInput.addEventListener('change', function () {
+        if (fileInput.files && fileInput.files[0]) showFile(fileInput.files[0]);
+    });
+    ['dragenter', 'dragover'].forEach(function (evt) {
+        dropzone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+        });
+    });
+    ['dragleave', 'drop'].forEach(function (evt) {
+        dropzone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+        });
+    });
+    dropzone.addEventListener('drop', function (e) {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            showFile(e.dataTransfer.files[0]);
+        }
+    });
+})();
+</script>
 {% endblock %}

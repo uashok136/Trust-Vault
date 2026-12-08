@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | Verify your email{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    <h1>Verify your email</h1>
+    <p class="muted">We sent a verification link to your email address. Open it to activate your account.</p>
+    <p class="muted">If you don’t see it, check Spam/Promotions and make sure your Gmail address is correct.</p>
+    <p style="margin-top:16px;"><a class="btn btn-secondary" href="{% url 'resend_verification' %}">Resend verification email</a></p>
+    <p class="muted" style="margin-top:12px;"><a href="{% url 'login' %}">Back to sign in</a></p>
+</div>
+{% endblock %}

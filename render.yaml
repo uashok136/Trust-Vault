@@ -49,3 +49,30 @@ services:
         sync: false
       - key: SUPABASE_BUCKET_NAME
         value: trustvault-documents
+      # Gmail SMTP for verification, password reset, and email sign-in codes.
+      # NOTE: Render Free web services block outbound ports 465/587, so Gmail SMTP
+      # only works on a paid instance type. Fill the sync:false secrets in the dashboard.
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
+      - key: EMAIL_HOST
+        value: smtp.gmail.com
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_USE_TLS
+        value: "True"
+      - key: EMAIL_USE_SSL
+        value: "False"
+      - key: EMAIL_TIMEOUT
+        value: "20"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: PASSWORD_RESET_TIMEOUT
+        value: "3600"
+      - key: EMAIL_VERIFICATION_TIMEOUT
+        value: "86400"
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "True"

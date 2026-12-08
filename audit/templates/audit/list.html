@@ -1,84 +1,108 @@
 {% extends "base.html" %}
-{% block title %}TrustVault | Audit trail{% endblock %}
+{% block title %}TrustVault | Audit Trail{% endblock %}
 
 {% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Append-Only Audit Trail</h1>
+        <p class="page-subtitle">Tamper-evident SHA-256 hash-chained log of authentication, sharing, access, and revocation events.</p>
+    </div>
+    <div>
+        {% if chain_valid %}
+            <span class="badge badge-download" style="padding: 7px 14px; font-size: 13px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <polyline points="9 12 11 14 15 10"/>
+                </svg>
+                Chain Verified ({{ chain_count }} entries intact)
+            </span>
+        {% else %}
+            <span class="badge badge-danger" style="padding: 7px 14px; font-size: 13px;">
+                Tamper Detected: {{ chain_error }}
+            </span>
+        {% endif %}
+    </div>
+</div>
+
 <div class="card">
-    <div class="flex-between">
-        <div>
-            <h1>Append-only audit trail</h1>
-            <p class="muted">
-                Every upload, share, revoke, view, download, delete and login event
-                is recorded once and hash-chained. Entries cannot be edited or removed.
-            </p>
-        </div>
-        <div>
-            {% if chain_valid %}
-                <span class="badge badge-download">Chain verified &middot; {{ chain_count }} entries</span>
-            {% else %}
-                <span class="badge badge-danger">Tamper alert: {{ chain_error }}</span>
+    <form method="GET" class="flex-between" style="align-items: flex-end; margin-bottom: 18px;">
+        <div style="display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap;">
+            <div style="min-width: 220px;">
+                <label for="id_action_filter">Filter by Action</label>
+                <select id="id_action_filter" name="action" style="margin-bottom: 0;">
+                    <option value="">All Actions</option>
+                    {% for value, label in actions %}
+                        <option value="{{ value }}" {% if action_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if doc_filter %}
+                <input type="hidden" name="document" value="{{ doc_filter }}">
+                <div style="padding-bottom: 6px;">
+                    <span class="badge badge-owner">Document: {% if selected_document %}{{ selected_document.title }}{% else %}{{ doc_filter|slice:":8" }}...{% endif %}</span>
+                </div>
             {% endif %}
         </div>
-    </div>
-
-    <form method="get" style="display:flex; gap:12px; align-items:flex-end; margin-top:16px; flex-wrap:wrap;">
-        <div style="min-width: 210px;">
-            <label for="filter-action">Filter by action</label>
-            <select name="action" id="filter-action" style="margin-bottom:0;">
-                <option value="">All actions</option>
-                {% for value, label in actions %}
-                    <option value="{{ value }}" {% if action_filter == value %}selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        {% if doc_filter %}
-            <input type="hidden" name="document" value="{{ doc_filter }}">
-        {% endif %}
-        <div class="actions" style="padding-bottom: 1px;">
-            <button type="submit" class="btn">Filter</button>
+        <div class="actions-row">
+            <button type="submit" class="btn">Apply Filter</button>
             <a href="{% url 'audit_list' %}" class="btn btn-secondary">Reset</a>
         </div>
     </form>
 
-    {% if selected_document %}
-        <p class="muted" style="margin-top:14px;">
-            Showing events for <strong>{{ selected_document.title }}</strong>.
-        </p>
-    {% endif %}
-
     {% if logs %}
-    <div class="table-wrap" style="margin-top:12px;">
+    <div class="table-wrap">
         <table>
             <thead>
                 <tr>
-                    <th scope="col">#</th>
-                    <th scope="col">Timestamp (UTC)</th>
-                    <th scope="col">Actor</th>
-                    <th scope="col">Action</th>
-                    <th scope="col">Document</th>
-                    <th scope="col">Target user</th>
-                    <th scope="col">Details</th>
-                    <th scope="col">Hash</th>
+                    <th>Seq</th>
+                    <th>Timestamp (UTC)</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Document</th>
+                    <th>Target</th>
+                    <th>Metadata</th>
+                    <th>Entry Hash</th>
                 </tr>
             </thead>
             <tbody>
                 {% for log in logs %}
                 <tr>
-                    <td>{{ log.sequence }}</td>
-                    <td>{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
-                    <td>{{ log.actor_username }}</td>
-                    <td><span class="badge">{{ log.action }}</span></td>
+                    <td class="mono">#{{ log.sequence }}</td>
+                    <td class="muted">{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
+                    <td><strong>{{ log.actor_username }}</strong></td>
+                    <td>
+                        {% if log.action == 'REVOKE' or log.action == 'DELETE' or log.action == 'ACCESS_DENIED' or log.action == 'LOGIN_FAILED' %}
+                            <span class="badge badge-danger">{{ log.action }}</span>
+                        {% elif log.action == 'SHARE' or log.action == 'UPLOAD' %}
+                            <span class="badge badge-owner">{{ log.action }}</span>
+                        {% elif log.action == 'DOWNLOAD' %}
+                            <span class="badge badge-download">{{ log.action }}</span>
+                        {% elif log.action == 'VIEW' %}
+                            <span class="badge badge-view">{{ log.action }}</span>
+                        {% else %}
+                            <span class="badge">{{ log.action }}</span>
+                        {% endif %}
+                    </td>
                     <td>{{ log.document_title_snapshot|default:"—" }}</td>
                     <td>{{ log.target_username|default:"—" }}</td>
-                    <td><code>{{ log.metadata }}</code></td>
-                    <td><code>{{ log.entry_hash|slice:":12" }}&hellip;</code></td>
+                    <td>
+                        {% if log.metadata %}
+                            <code class="mono">{{ log.metadata }}</code>
+                        {% else %}
+                            <span class="muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td><code class="mono" title="{{ log.entry_hash }}">{{ log.entry_hash|slice:":12" }}...</code></td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-    <p class="help" style="margin-top:10px;">Showing the most recent 200 matching entries.</p>
     {% else %}
-        <div class="empty-state" style="margin-top:16px;">No audit events found for this filter.</div>
+    <div class="empty-state">
+        <h3>No audit events found</h3>
+        <p style="margin-bottom: 0;">Try clearing your filters or performing an action like uploading or viewing a document.</p>
+    </div>
     {% endif %}
 </div>
 {% endblock %}

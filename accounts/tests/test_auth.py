@@ -27,7 +27,7 @@ class AuthTest(TestCase):
             '/accounts/login/', {'username': 'alice', 'password': 'wrong'}
         )
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Invalid username or password')
+        self.assertContains(response, 'Invalid username/email or password')
         self.assertTrue(
             AuditLog.objects.filter(action=AuditAction.LOGIN_FAILED).exists()
         )

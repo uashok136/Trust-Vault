@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | Enter email code{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    <h1>Enter email code</h1>
+    <p class="muted">Enter the 6-digit code sent to <strong>{{ email }}</strong>.</p>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <label for="{{ form.code.id_for_label }}">{{ form.code.label }} <span aria-hidden="true">*</span></label>
+        {{ form.code }}
+        {{ form.code.errors }}
+        <button type="submit" class="btn" style="width:100%;">Verify code</button>
+    </form>
+    <p class="muted" style="margin-top:16px;"><a href="{% url 'email_otp_request' %}">Request a new code</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | Security / 2FA{% endblock %}
+
+{% block content %}
+<div class="card auth-card" style="max-width:560px;">
+    <h1>Two-factor authentication (2FA)</h1>
+    <p class="muted">Protect your account with an authenticator app (TOTP). This is recommended for all users.</p>
+
+    {% if profile.totp_enabled %}
+        <div class="alert alert-success" role="status">2FA is <strong>enabled</strong> on your account.</div>
+        <form method="post" style="margin-top:16px;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="disable">
+            <button type="submit" class="btn btn-danger">Disable 2FA</button>
+        </form>
+    {% else %}
+        <div class="notice">2FA is not enabled. Enable it to require a code at sign-in.</div>
+
+        <h3 style="margin-top:10px;">1. Add this account to your authenticator app</h3>
+        <p class="muted">Use Google Authenticator, Microsoft Authenticator, Authy, 1Password, etc. Enter the secret manually.</p>
+        <label>Secret key (manual entry)</label>
+        <input type="text" value="{{ secret }}" readonly onclick="this.select();">
+        {% if otpauth_uri %}
+        <label>otpauth URI (for supported apps)</label>
+        <input type="text" value="{{ otpauth_uri }}" readonly onclick="this.select();">
+        <p class="help">You can copy the URI into an authenticator app that supports otpauth import.</p>
+        {% endif %}
+
+        <h3>2. Confirm code</h3>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            <label for="{{ form.code.id_for_label }}">{{ form.code.label }} <span aria-hidden="true">*</span></label>
+            {{ form.code }}
+            {{ form.code.errors }}
+            <button type="submit" class="btn">Enable 2FA</button>
+        </form>
+    {% endif %}
+
+    {% if backup_codes_once %}
+        <div class="alert alert-info" style="margin-top:20px;" role="status">
+            <strong>Backup codes (save now — shown once):</strong>
+            <p class="muted" style="margin:8px 0;">Store these in a safe place. Each code can be used once if you lose your authenticator.</p>
+            <pre style="white-space:pre-wrap; margin:0; font-size:14px;">{% for c in backup_codes_once %}{{ c }}
+{% endfor %}</pre>
+        </div>
+    {% endif %}
+
+    <p class="muted" style="margin-top:18px;"><a href="{% url 'document_list' %}">Back to documents</a></p>
+</div>
+{% endblock %}

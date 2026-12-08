@@ -18,6 +18,8 @@ class AuditAction(models.TextChoices):
     DOWNLOAD = 'DOWNLOAD', 'Download'
     DELETE = 'DELETE', 'Delete'
     ACCESS_DENIED = 'ACCESS_DENIED', 'Access Denied'
+    PASSWORD_RESET_REQUEST = 'PASSWORD_RESET_REQUEST', 'Password Reset Requested'
+    PASSWORD_RESET_COMPLETE = 'PASSWORD_RESET_COMPLETE', 'Password Reset Complete'
 
 
 class AuditLogQuerySet(models.QuerySet):

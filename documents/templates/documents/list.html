@@ -2,43 +2,88 @@
 {% block title %}TrustVault | My Documents{% endblock %}
 
 {% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Document Vault</h1>
+        <p class="page-subtitle">Files you upload stay private until you grant explicit per-user permissions.</p>
+    </div>
+    <a class="btn" href="{% url 'document_upload' %}">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Upload Document
+    </a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Owned by You</div>
+        <div class="stat-value">{{ owned_documents|length }}</div>
+        <div class="stat-hint">Private by default until shared</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Shared With You</div>
+        <div class="stat-value">{{ shared_entries|length }}</div>
+        <div class="stat-hint">Active colleague grants only</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Access Enforcement</div>
+        <div class="stat-value" style="font-size: 20px; padding-top: 6px; color: var(--success);">Server-Enforced</div>
+        <div class="stat-hint">Zero public links · Immediate revoke</div>
+    </div>
+</div>
+
 <div class="card">
-    <div class="flex-between">
+    <div class="card-header">
         <div>
-            <h1>My documents</h1>
-            <p class="muted">Documents you upload are private until you explicitly share them.</p>
+            <h2 class="card-title">My Uploaded Documents</h2>
+            <p class="muted" style="margin: 2px 0 0;">Manage permissions, inspect audit trails, or revoke access at any time.</p>
         </div>
-        <a class="btn" href="{% url 'document_upload' %}">+ Upload document</a>
+        <div style="min-width: 240px;">
+            <input id="docSearchInput" type="text" placeholder="Search by title, file, or owner..." style="margin-bottom: 0;">
+        </div>
     </div>
 
     {% if owned_documents %}
     <div class="table-wrap">
-        <table>
+        <table class="searchable-table">
             <thead>
                 <tr>
-                    <th scope="col">Title</th>
-                    <th scope="col">File</th>
-                    <th scope="col">Type</th>
-                    <th scope="col">Size</th>
-                    <th scope="col">Shares</th>
-                    <th scope="col">Uploaded</th>
-                    <th scope="col">Actions</th>
+                    <th>Document</th>
+                    <th>Type &amp; Size</th>
+                    <th>Sharing Status</th>
+                    <th>Uploaded (UTC)</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for doc in owned_documents %}
-                <tr>
-                    <td><a href="{% url 'document_detail' doc.id %}">{{ doc.title }}</a></td>
-                    <td>{{ doc.original_filename }}</td>
-                    <td><span class="badge">{{ doc.content_type }}</span></td>
-                    <td>{{ doc.human_size }}</td>
-                    <td>{{ doc.shares.count }}</td>
-                    <td>{{ doc.uploaded_at|date:"Y-m-d H:i" }}</td>
+                <tr class="searchable-row">
                     <td>
-                        <div class="actions">
+                        <a href="{% url 'document_detail' doc.id %}" style="font-weight: 600; text-decoration: none;">{{ doc.title }}</a>
+                        <div class="muted">{{ doc.original_filename }}</div>
+                    </td>
+                    <td>
+                        <span class="badge">{{ doc.content_type }}</span>
+                        <div class="muted" style="margin-top: 4px;">{{ doc.file_size|filesizeformat }}</div>
+                    </td>
+                    <td>
+                        {% with count=doc.shares.count %}
+                            {% if count > 0 %}
+                                <span class="badge badge-download">Shared ({{ count }})</span>
+                            {% else %}
+                                <span class="badge badge-owner">Private</span>
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+                    <td class="muted">{{ doc.uploaded_at|date:"Y-m-d H:i" }}</td>
+                    <td>
+                        <div class="actions-row">
                             <a class="btn btn-sm" href="{% url 'document_detail' doc.id %}">Manage</a>
-                            <a class="btn btn-secondary btn-sm" href="{% url 'document_view_file' doc.id %}"
-                               target="_blank" rel="noopener noreferrer">Open</a>
+                            <a class="btn btn-secondary btn-sm" href="{% url 'document_view_file' doc.id %}" target="_blank">View</a>
+                            <a class="btn btn-secondary btn-sm" href="{% url 'audit_list' %}?document={{ doc.id }}">Audit</a>
                         </div>
                     </td>
                 </tr>
@@ -47,47 +92,54 @@
         </table>
     </div>
     {% else %}
-        <div class="empty-state">
-            You haven't uploaded any documents yet.
-            <a href="{% url 'document_upload' %}">Upload your first document</a>.
-        </div>
+    <div class="empty-state">
+        <h3>No documents uploaded yet</h3>
+        <p>Upload a confidential PDF, image, text file, or Office document to get started.</p>
+        <a class="btn btn-sm" href="{% url 'document_upload' %}">Upload Your First Document</a>
+    </div>
     {% endif %}
 </div>
 
 <div class="card">
-    <h2>Shared with me</h2>
-    <p class="muted">Documents colleagues have granted you access to.</p>
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Shared With Me</h2>
+            <p class="muted" style="margin: 2px 0 0;">Access is verified on the server for every view and download request.</p>
+        </div>
+    </div>
 
     {% if shared_entries %}
     <div class="table-wrap">
-        <table>
+        <table class="searchable-table">
             <thead>
                 <tr>
-                    <th scope="col">Title</th>
-                    <th scope="col">Owner</th>
-                    <th scope="col">Permission</th>
-                    <th scope="col">Shared at</th>
-                    <th scope="col">Actions</th>
+                    <th>Document</th>
+                    <th>Owner</th>
+                    <th>Permission Level</th>
+                    <th>Updated (UTC)</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for share in shared_entries %}
-                <tr>
-                    <td><a href="{% url 'document_detail' share.document.id %}">{{ share.document.title }}</a></td>
+                <tr class="searchable-row">
+                    <td>
+                        <a href="{% url 'document_detail' share.document.id %}" style="font-weight: 600; text-decoration: none;">{{ share.document.title }}</a>
+                        <div class="muted">{{ share.document.original_filename }} · {{ share.document.file_size|filesizeformat }}</div>
+                    </td>
                     <td>{{ share.document.owner.username }}</td>
                     <td>
                         {% if share.permission == 'DOWNLOAD' %}
-                            <span class="badge badge-download">View &amp; download</span>
+                            <span class="badge badge-download">View &amp; Download</span>
                         {% else %}
-                            <span class="badge badge-view">View only</span>
+                            <span class="badge badge-view">View Only</span>
                         {% endif %}
                     </td>
-                    <td>{{ share.updated_at|date:"Y-m-d H:i" }}</td>
+                    <td class="muted">{{ share.updated_at|date:"Y-m-d H:i" }}</td>
                     <td>
-                        <div class="actions">
+                        <div class="actions-row">
                             <a class="btn btn-sm" href="{% url 'document_detail' share.document.id %}">Open</a>
-                            <a class="btn btn-secondary btn-sm" href="{% url 'document_view_file' share.document.id %}"
-                               target="_blank" rel="noopener noreferrer">View</a>
+                            <a class="btn btn-secondary btn-sm" href="{% url 'document_view_file' share.document.id %}" target="_blank">View</a>
                             {% if share.permission == 'DOWNLOAD' %}
                                 <a class="btn btn-sm" href="{% url 'document_download_file' share.document.id %}">Download</a>
                             {% endif %}
@@ -99,46 +151,75 @@
         </table>
     </div>
     {% else %}
-        <div class="empty-state">No documents are currently shared with you.</div>
+    <div class="empty-state">
+        <h3>Nothing shared with you</h3>
+        <p>When colleagues share a document with your username, it will appear here immediately.</p>
+    </div>
     {% endif %}
 </div>
 
 {% if request.user.is_superuser %}
 <div class="card">
-    <h2>Admin &middot; all documents</h2>
-    <p class="muted">
-        Administrators may manage sharing and deletion for any document. Admin
-        status does not grant the ability to read file contents.
-    </p>
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Admin · All Documents</h2>
+            <p class="muted" style="margin: 2px 0 0;">Administrators may manage sharing and deletion. Admin status does not grant access to read unshared file contents.</p>
+        </div>
+    </div>
 
     {% if admin_documents %}
     <div class="table-wrap">
-        <table>
+        <table class="searchable-table">
             <thead>
                 <tr>
-                    <th scope="col">Title</th>
-                    <th scope="col">Owner</th>
-                    <th scope="col">Type</th>
-                    <th scope="col">Uploaded</th>
-                    <th scope="col">Actions</th>
+                    <th>Document</th>
+                    <th>Owner</th>
+                    <th>Type</th>
+                    <th>Uploaded (UTC)</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for doc in admin_documents %}
-                <tr>
-                    <td>{{ doc.title }}</td>
+                <tr class="searchable-row">
+                    <td><strong>{{ doc.title }}</strong></td>
                     <td>{{ doc.owner.username }}</td>
                     <td><span class="badge">{{ doc.content_type }}</span></td>
-                    <td>{{ doc.uploaded_at|date:"Y-m-d H:i" }}</td>
-                    <td><a class="btn btn-sm" href="{% url 'document_detail' doc.id %}">Manage</a></td>
+                    <td class="muted">{{ doc.uploaded_at|date:"Y-m-d H:i" }}</td>
+                    <td>
+                        <div class="actions-row">
+                            <a class="btn btn-sm" href="{% url 'document_detail' doc.id %}">Manage</a>
+                            <a class="btn btn-secondary btn-sm" href="{% url 'audit_list' %}?document={{ doc.id }}">Audit</a>
+                        </div>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
     {% else %}
-        <div class="empty-state">No documents in the system yet.</div>
+    <div class="empty-state">
+        <h3>No documents in the system</h3>
+        <p style="margin-bottom: 0;">Uploaded files from all users will be listed here for administrative lifecycle management.</p>
+    </div>
     {% endif %}
 </div>
 {% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    var input = document.getElementById('docSearchInput');
+    if (!input) return;
+    input.addEventListener('input', function () {
+        var q = input.value.trim().toLowerCase();
+        var rows = document.querySelectorAll('.searchable-row');
+        rows.forEach(function (row) {
+            var text = row.textContent.toLowerCase();
+            row.style.display = (!q || text.indexOf(q) !== -1) ? '' : 'none';
+        });
+    });
+})();
+</script>
 {% endblock %}

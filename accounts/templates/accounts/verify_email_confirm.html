@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | Email verification{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    {% if validlink %}
+        <h1>Email verified</h1>
+        <p class="muted">Your email address has been verified. You can now sign in.</p>
+        <p style="margin-top:16px;"><a class="btn" href="{% url 'login' %}">Sign in</a></p>
+    {% else %}
+        <h1>Verification link invalid</h1>
+        <div class="alert alert-error" role="alert">This verification link is invalid, expired, or already used.</div>
+        <p style="margin-top:16px;"><a class="btn" href="{% url 'resend_verification' %}">Resend verification email</a></p>
+    {% endif %}
+</div>
+{% endblock %}
