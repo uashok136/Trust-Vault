@@ -49,29 +49,16 @@ services:
         sync: false
       - key: SUPABASE_BUCKET_NAME
         value: trustvault-documents
-      # Brevo SMTP relay for verification, password reset, and email sign-in codes.
-      # Render Free blocks outbound ports 465/587, but allows port 2525, which Brevo
-      # supports. EMAIL_HOST_USER is the Brevo SMTP login and EMAIL_HOST_PASSWORD
-      # is the Brevo SMTP key (not an API key). Fill sync:false secrets in the dashboard.
+      # Brevo transactional email API for verification, password reset, and
+      # email sign-in codes. Only the API key is required (no SMTP ports or
+      # SMTP login/password). Fill sync:false secrets in the dashboard.
       - key: EMAIL_BACKEND
-        value: django.core.mail.backends.smtp.EmailBackend
-      - key: EMAIL_HOST
-        value: smtp-relay.brevo.com
-      - key: EMAIL_PORT
-        value: "2525"
-      - key: EMAIL_USE_TLS
-        value: "True"
-      - key: EMAIL_USE_SSL
-        value: "False"
-      - key: EMAIL_TIMEOUT
-        value: "20"
-      - key: EMAIL_HOST_USER
-        sync: false
-      - key: EMAIL_HOST_PASSWORD
+        value: accounts.email_backend.BrevoEmailBackend
+      - key: BREVO_TIMEOUT
+        value: "15"
+      - key: BREVO_API_KEY
         sync: false
       - key: DEFAULT_FROM_EMAIL
-        sync: false
-      - key: EMAIL_TEST_TOKEN
         sync: false
       - key: PASSWORD_RESET_TIMEOUT
         value: "3600"

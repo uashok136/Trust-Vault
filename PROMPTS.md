@@ -58,3 +58,7 @@ This log records real bugs, security gaps, and architectural corrections made wh
 ### 13. `VIEW`-only users could obtain DOCX/XLSX bytes through `/view/` (`documents/views.py`)
 - **What happened**: The view endpoint streamed any allowed MIME type with `Content-Disposition: inline`. For non-renderable formats like DOCX/XLSX, browsers download the response, effectively giving `VIEW`-only users download access and bypassing G3.
 - **How it was fixed**: `/view/` now only serves `INLINE_SAFE_MIME_TYPES`. Non-previewable documents return 404 there (with an audited denial when the requester lacks download permission), while owners and `DOWNLOAD` recipients use `/download/`.
+
+### 14. Brevo SMTP relay replaced with the Brevo transactional API (`accounts/email_backend.py`)
+- **What happened**: Email verification, password reset, and sign-in codes used Django's SMTP backend with a Brevo SMTP key, which needs an SMTP login/password pair and a mail-friendly port (Render Free blocks 465/587).
+- **How it was fixed**: A custom `BrevoEmailBackend` posts to `https://api.brevo.com/v3/smtp/email` with only `BREVO_API_KEY`, reuses a pooled keep-alive HTTP client, and retries transient failures. SMTP settings, the SMTP diagnostic endpoint, and the `EMAIL_TEST_TOKEN` were removed; production now fails closed without a Brevo API key and verified sender.

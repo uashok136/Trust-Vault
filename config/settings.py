@@ -163,18 +163,14 @@ MAX_UPLOAD_SIZE_BYTES = int(os.getenv('MAX_UPLOAD_SIZE_BYTES', str(10 * 1024 * 1
 DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_SIZE_BYTES + (1024 * 1024)
 FILE_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_SIZE_BYTES
 
-EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
-EMAIL_HOST = os.getenv('EMAIL_HOST', '')
-EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
-EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
-EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
-EMAIL_USE_TLS = _env_bool('EMAIL_USE_TLS', default=True)
-EMAIL_USE_SSL = _env_bool('EMAIL_USE_SSL', default=False)
-EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '20'))
-_default_from = EMAIL_HOST_USER or 'no-reply@trustvault.local'
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', f'TrustVault <{_default_from}>')
+# ---- Email (Brevo transactional API; API key only) ---------------------------
+# Deliver via Brevo's HTTPS API instead of SMTP. Only BREVO_API_KEY is needed,
+# which avoids SMTP ports, SMTP logins, and per-message TLS handshakes.
+EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'accounts.email_backend.BrevoEmailBackend')
+BREVO_API_KEY = os.getenv('BREVO_API_KEY', '').strip()
+BREVO_TIMEOUT = int(os.getenv('BREVO_TIMEOUT', '15'))
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'TrustVault <no-reply@trustvault.local>')
 SERVER_EMAIL = os.getenv('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
-EMAIL_TEST_TOKEN = os.getenv('EMAIL_TEST_TOKEN', '')
 PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT', str(60 * 60)))  # 1 hour
 EMAIL_VERIFICATION_TIMEOUT = int(os.getenv('EMAIL_VERIFICATION_TIMEOUT', str(60 * 60 * 24)))  # 24 hours
 REQUIRE_EMAIL_VERIFICATION = _env_bool('REQUIRE_EMAIL_VERIFICATION', default=not DEBUG)
@@ -237,6 +233,10 @@ if _env_bool('ENFORCE_PROD_CONFIG', default=False):
         raise ValueError('DATABASE_URL is required in production.')
     if DOCUMENT_STORAGE_BACKEND != 'supabase':
         raise ValueError('Persistent Supabase storage is required in production.')
+    if not BREVO_API_KEY:
+        raise ValueError('BREVO_API_KEY is required in production.')
+    if not os.getenv('DEFAULT_FROM_EMAIL', '').strip():
+        raise ValueError('DEFAULT_FROM_EMAIL is required in production.')
     _missing_supabase = [
         name
         for name in ('SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_BUCKET_NAME')

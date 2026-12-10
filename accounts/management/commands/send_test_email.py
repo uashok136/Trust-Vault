@@ -4,20 +4,21 @@ from django.core.management.base import BaseCommand, CommandError
 
 
 class Command(BaseCommand):
-    help = 'Send a test email using the configured EMAIL_* settings (for Gmail SMTP verification).'
+    help = 'Send a test email through the configured Brevo API backend.'
 
     def add_arguments(self, parser):
         parser.add_argument('to_email', help='Recipient email address')
 
     def handle(self, *args, **options):
+        if not getattr(settings, 'BREVO_API_KEY', ''):
+            raise CommandError('BREVO_API_KEY is not configured. Add it to .env.')
+
         to_email = options['to_email']
-        if not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD:
-            raise CommandError('EMAIL_HOST_USER/EMAIL_HOST_PASSWORD are not configured. Set them in .env (Gmail App Password).')
         send_mail(
             subject='TrustVault test email',
-            message='This is a test email from TrustVault. Gmail SMTP is configured correctly.',
+            message='This is a test email from TrustVault. The Brevo API is configured correctly.',
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[to_email],
             fail_silently=False,
         )
-        self.stdout.write(self.style.SUCCESS(f'Test email sent to {to_email} via {settings.EMAIL_HOST}:{settings.EMAIL_PORT}'))
+        self.stdout.write(self.style.SUCCESS(f'Test email sent to {to_email} via the Brevo API.'))

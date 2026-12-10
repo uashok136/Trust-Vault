@@ -75,6 +75,8 @@ jobs:
       SUPABASE_URL: "https://example.supabase.co"
       SUPABASE_SECRET_KEY: "ci-dummy-service-key"
       SUPABASE_BUCKET_NAME: trustvault-documents
+      BREVO_API_KEY: "ci-dummy-brevo-api-key"
+      DEFAULT_FROM_EMAIL: "TrustVault <no-reply@example.com>"
       USE_DB_CACHE: "True"
       TRUST_PROXY_HEADERS: "True"
       ENFORCE_PROD_CONFIG: "True"

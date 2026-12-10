@@ -120,6 +120,8 @@ SUPABASE_BUCKET_NAME=<private bucket>
 USE_DB_CACHE=True
 TRUST_PROXY_HEADERS=True
 ENFORCE_PROD_CONFIG=True
+BREVO_API_KEY=<brevo-api-key>
+DEFAULT_FROM_EMAIL=TrustVault <verified-sender@example.com>
 ```
 
 Build and start:
@@ -140,6 +142,14 @@ gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
 - Only the server-side service/secret key is used; it is never exposed to the browser.
 - Documents are stored under server-generated paths (`<owner_id>/<doc_id>/<uuid4>`), and all reads go through Django.
 
+### Email (Brevo API)
+
+Transactional email (verification, password reset, and sign-in codes) is delivered
+over Brevo's HTTPS API using a single `BREVO_API_KEY`; no SMTP host/port/login is
+used. Verify a sender address/domain in Brevo and set it in `DEFAULT_FROM_EMAIL`.
+In production, `ENFORCE_PROD_CONFIG=True` refuses to boot without both values.
+Test the setup with `python manage.py send_test_email you@example.com`.
+
 ---
 
 ## Environment variables
@@ -158,6 +168,9 @@ gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
 | `SUPABASE_URL` | empty | Supabase project URL. |
 | `SUPABASE_SECRET_KEY` | empty | Server-side service/secret key. |
 | `SUPABASE_BUCKET_NAME` | empty | Private bucket name. |
+| `BREVO_API_KEY` | empty (required in production) | Brevo transactional email API key. |
+| `DEFAULT_FROM_EMAIL` | `TrustVault <no-reply@trustvault.local>` | Verified Brevo sender address. |
+| `BREVO_TIMEOUT` | `15` | Brevo API request timeout in seconds. |
 | `USE_DB_CACHE` | `True` when `DEBUG=False` | Shared database cache for throttling. |
 | `TRUST_PROXY_HEADERS` | `True` when `DEBUG=False` | Trust `X-Forwarded-*` from the proxy. |
 | `TRUSTED_PROXY_COUNT` | `1` | Number of trusted proxy hops used to select the client IP from `X-Forwarded-For`. |
@@ -171,7 +184,7 @@ gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
 ## Project layout
 
 ```
-accounts/      Registration, login, logout, rate limiting
+accounts/      Registration, login, logout, rate limiting, Brevo email backend
 audit/         Append-only hash-chained audit log, IP handling, verification command
 config/        Settings, URLs, health check, error handlers
 documents/     Models, permissions, upload validators, storage backends, views

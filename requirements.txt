@@ -1,5 +1,6 @@
 Django>=6.1,<6.2
 python-dotenv>=1.2,<2.0
+httpx>=0.28,<0.29
 supabase>=2.34,<3.0
 cryptography>=46.0
 psycopg[binary]>=3.2,<4.0
