@@ -25,6 +25,7 @@ from audit.services import get_client_ip, record_audit_event
 from .forms import (
     EmailOTPRequestForm,
     EmailOTPVerifyForm,
+    EmailVerificationCodeForm,
     PasswordResetRequestForm,
     RegistrationForm,
     ResendVerificationForm,
@@ -42,7 +43,7 @@ from .security import (
     verify_totp,
 )
 from .tokens import email_verification_token
-from .email_otp import issue_email_otp, verify_email_otp
+from .email_otp import invalidate_email_otp, issue_email_otp, verify_email_otp
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +58,7 @@ MFA_VERIFY_WINDOW = 300
 EMAIL_OTP_SESSION_EMAIL = 'email_otp_email'
 EMAIL_OTP_SESSION_TS = 'email_otp_ts'
 EMAIL_OTP_MAX_AGE = 600
+EMAIL_VERIFICATION_SESSION_EMAIL = 'email_verification_email'
 
 
 def _get_security_profile(user):
@@ -109,13 +111,20 @@ def _send_verification_email(request, user):
     token = email_verification_token.make_token(user)
     verify_path = reverse_lazy('verify_email_confirm', kwargs={'uidb64': uid, 'token': token})
     verify_url = request.build_absolute_uri(str(verify_path))
+    code_entry_url = request.build_absolute_uri(str(reverse_lazy('verify_email_code')))
+    expiry_seconds = int(getattr(settings, 'EMAIL_VERIFICATION_TIMEOUT', 60 * 60 * 24))
+    code = issue_email_otp(user.email, purpose='verify_email', ttl=expiry_seconds)
     subject = render_to_string('accounts/verify_email_subject.txt', {'user': user}).strip()
     body = render_to_string('accounts/verify_email_email.txt', {
         'user': user,
         'verify_url': verify_url,
-        'expiry_hours': int(getattr(settings, 'EMAIL_VERIFICATION_TIMEOUT', 60 * 60 * 24) // 3600),
+        'code_entry_url': code_entry_url,
+        'code': code,
+        'expiry_hours': expiry_seconds // 3600,
     })
     send_mail(subject, body, getattr(settings, 'DEFAULT_FROM_EMAIL', None), [user.email], fail_silently=False)
+    request.session[EMAIL_VERIFICATION_SESSION_EMAIL] = user.email
+    request.session.modified = True
     record_audit_event(
         action=AuditAction.PASSWORD_RESET_REQUEST,
         actor=user,
@@ -160,6 +169,48 @@ def verify_email_sent_view(request):
     if request.user.is_authenticated:
         return redirect('document_list')
     return render(request, 'accounts/verify_email_sent.html')
+
+
+def verify_email_code_view(request):
+    if request.user.is_authenticated:
+        return redirect('document_list')
+
+    initial_email = (request.session.get(EMAIL_VERIFICATION_SESSION_EMAIL) or '').strip().lower()
+    if request.method == 'POST':
+        form = EmailVerificationCodeForm(request.POST)
+        if form.is_valid():
+            email = form.cleaned_data['email']
+            code = form.cleaned_data['code']
+            if verify_email_otp(email, code, purpose='verify_email'):
+                User = get_user_model()
+                user = User.objects.filter(email__iexact=email).order_by('id').first()
+                if user is None:
+                    form.add_error('code', 'Invalid or expired code.')
+                else:
+                    profile = _get_security_profile(user)
+                    if not profile.email_verified:
+                        profile.email_verified = True
+                        profile.email_verified_at = timezone.now()
+                        profile.save(update_fields=['email_verified', 'email_verified_at', 'updated_at'])
+                    if not user.is_active:
+                        user.is_active = True
+                        user.save(update_fields=['is_active'])
+                    request.session.pop(EMAIL_VERIFICATION_SESSION_EMAIL, None)
+                    request.session.modified = True
+                    record_audit_event(
+                        action=AuditAction.LOGIN,
+                        actor=user,
+                        metadata={'event': 'email_verified', 'method': 'email_otp'},
+                        request=request,
+                    )
+                    messages.success(request, 'Your email has been verified. You can now sign in.')
+                    return redirect('login')
+            else:
+                form.add_error('code', 'Invalid or expired code. Request a new code if needed.')
+    else:
+        form = EmailVerificationCodeForm(initial={'email': initial_email})
+
+    return render(request, 'accounts/verify_email_code.html', {'form': form})
 
 
 def resend_verification_view(request):
@@ -209,10 +260,13 @@ def verify_email_confirm_view(request, uidb64, token):
     if not user.is_active:
         user.is_active = True
         user.save(update_fields=['is_active'])
+    invalidate_email_otp(user.email, purpose='verify_email')
+    request.session.pop(EMAIL_VERIFICATION_SESSION_EMAIL, None)
+    request.session.modified = True
     record_audit_event(
         action=AuditAction.LOGIN,
         actor=user,
-        metadata={'event': 'email_verified'},
+        metadata={'event': 'email_verified', 'method': 'link'},
         request=request,
     )
     return render(request, 'accounts/verify_email_confirm.html', {'validlink': True, 'verified_user': user})

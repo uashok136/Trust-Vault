@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}TrustVault | Enter verification code{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    <h1>Enter verification code</h1>
+    <p class="muted">Enter the 6-digit code from your TrustVault email to verify your address.</p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <label for="{{ form.email.id_for_label }}">Email <span aria-hidden="true">*</span></label>
+        {{ form.email }}
+        {{ form.email.errors }}
+
+        <label for="{{ form.code.id_for_label }}">Verification code <span aria-hidden="true">*</span></label>
+        {{ form.code }}
+        {{ form.code.errors }}
+
+        <button type="submit" class="btn" style="width:100%;">Verify email</button>
+    </form>
+
+    <p class="muted" style="margin-top:16px;">
+        <a href="{% url 'resend_verification' %}">Resend code / verification email</a>
+    </p>
+    <p class="muted"><a href="{% url 'login' %}">Back to sign in</a></p>
+</div>
+{% endblock %}

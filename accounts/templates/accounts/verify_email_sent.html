@@ -4,9 +4,11 @@
 {% block content %}
 <div class="card auth-card">
     <h1>Verify your email</h1>
-    <p class="muted">We sent a verification link to your email address. Open it to activate your account.</p>
-    <p class="muted">If you don’t see it, check Spam/Promotions and make sure your email address is correct.</p>
-    <p style="margin-top:16px;"><a class="btn btn-secondary" href="{% url 'resend_verification' %}">Resend verification email</a></p>
+    <p class="muted">We sent a 6-digit verification code and a verification link to your email address.</p>
+    <p class="muted">Enter the code below, or open the link in the email to activate your account.</p>
+    <p style="margin-top:16px;"><a class="btn" href="{% url 'verify_email_code' %}">Enter verification code</a></p>
+    <p style="margin-top:10px;"><a class="btn btn-secondary" href="{% url 'resend_verification' %}">Resend code / verification email</a></p>
+    <p class="muted" style="margin-top:12px;">If you don’t see it, check Spam/Promotions and make sure your email address is correct.</p>
     <p class="muted" style="margin-top:12px;"><a href="{% url 'login' %}">Back to sign in</a></p>
 </div>
 {% endblock %}

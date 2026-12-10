@@ -22,6 +22,12 @@ def issue_email_otp(email: str, purpose: str = 'login', ttl: int = 600) -> str:
     return code
 
 
+def invalidate_email_otp(email: str, purpose: str = 'login') -> None:
+    email_n = _norm_email(email)
+    cache.delete(f'emailotp:{purpose}:{email_n}')
+    cache.delete(f'emailotp_attempts:{purpose}:{email_n}')
+
+
 def verify_email_otp(email: str, code: str, purpose: str = 'login', max_attempts: int = 5) -> bool:
     email_n = _norm_email(email)
     key = f'emailotp:{purpose}:{email_n}'

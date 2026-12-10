@@ -129,6 +129,36 @@ class ResendVerificationForm(forms.Form):
         return (self.cleaned_data.get('email') or '').strip().lower()
 
 
+class EmailVerificationCodeForm(forms.Form):
+    email = forms.EmailField(
+        required=True,
+        widget=forms.EmailInput(attrs={
+            'autocomplete': 'email',
+            'placeholder': 'you@company.com',
+            'autofocus': True,
+        }),
+    )
+    code = forms.CharField(
+        label='Verification code',
+        max_length=6,
+        min_length=6,
+        widget=forms.TextInput(attrs={
+            'autocomplete': 'one-time-code',
+            'inputmode': 'numeric',
+            'placeholder': '123456',
+        }),
+    )
+
+    def clean_email(self):
+        return (self.cleaned_data.get('email') or '').strip().lower()
+
+    def clean_code(self):
+        code = ''.join(ch for ch in (self.cleaned_data.get('code') or '') if ch.isdigit())
+        if len(code) != 6:
+            raise ValidationError('Enter the 6-digit verification code from your email.')
+        return code
+
+
 class EmailOTPRequestForm(forms.Form):
     email = forms.EmailField(
         required=True,

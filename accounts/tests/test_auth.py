@@ -1,7 +1,11 @@
-from django.contrib.auth.models import User
-from django.core.cache import cache
-from django.test import Client, TestCase
+import re
 
+from django.contrib.auth.models import User
+from django.core import mail
+from django.core.cache import cache
+from django.test import Client, TestCase, override_settings
+
+from accounts.models import UserSecurityProfile
 from audit.models import AuditAction, AuditLog
 
 
@@ -74,3 +78,31 @@ class AuthTest(TestCase):
         })
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'already taken')
+
+    @override_settings(REQUIRE_EMAIL_VERIFICATION=True)
+    def test_registration_email_contains_code_and_otp_verifies_account(self):
+        response = self.client.post('/accounts/register/', {
+            'username': 'bob',
+            'email': 'bob@example.com',
+            'password1': 'Another-Strong-123',
+            'password2': 'Another-Strong-123',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        body = mail.outbox[0].body
+        self.assertIn('verify-email', body)
+        match = re.search(r'\b(\d{6})\b', body)
+        self.assertIsNotNone(match)
+
+        user = User.objects.get(username='bob')
+        self.assertFalse(user.is_active)
+        self.assertFalse(UserSecurityProfile.objects.get(user=user).email_verified)
+
+        response = self.client.post('/accounts/verify-email/code/', {
+            'email': 'bob@example.com',
+            'code': match.group(1),
+        })
+        self.assertEqual(response.status_code, 302)
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
+        self.assertTrue(UserSecurityProfile.objects.get(user=user).email_verified)

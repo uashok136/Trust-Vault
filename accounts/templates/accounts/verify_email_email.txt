@@ -2,8 +2,14 @@ TrustVault email verification
 
 Hi {{ user.username }},
 
-Please verify your email address to activate your TrustVault account:
+Your TrustVault verification code is:
+
+    {{ code }}
+
+Enter it here: {{ code_entry_url }}
+
+Or verify directly using this link:
 
 {{ verify_url }}
 
-This link expires in {{ expiry_hours }} hours. If you did not create this account, you can ignore this email.
+This code and link expire in {{ expiry_hours }} hours. If you did not create this account, you can ignore this email.
