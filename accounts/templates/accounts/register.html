@@ -11,31 +11,56 @@
         padding: 16px 0;
     }
     .auth-card {
+        position: relative;
         width: 100%;
-        max-width: 460px;
+        max-width: 480px;
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: 32px;
+        border-radius: var(--radius);
+        padding: 34px;
         box-shadow: var(--shadow-md);
     }
+    .auth-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 34px;
+        right: 34px;
+        height: 3px;
+        border-radius: 0 0 999px 999px;
+        background: linear-gradient(90deg, var(--primary), var(--accent), var(--warning));
+    }
+    .auth-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--primary);
+        background: var(--primary-soft);
+        border: 1px solid var(--primary);
+        padding: 6px 12px;
+        border-radius: 999px;
+        margin-bottom: 16px;
+    }
     .auth-card h1 {
-        margin: 0 0 6px;
-        font-size: 24px;
+        margin: 0 0 8px;
+        font-size: 30px;
+        line-height: 1.15;
         letter-spacing: -0.02em;
     }
     .help-text {
         display: block;
         margin: -8px 0 12px;
-        font-size: 12px;
+        font-size: 13.5px;
         color: var(--muted);
     }
     .auth-footer {
         text-align: center;
-        margin-top: 20px;
-        padding-top: 16px;
+        margin-top: 22px;
+        padding-top: 18px;
         border-top: 1px solid var(--border);
-        font-size: 14px;
+        font-size: 14.5px;
         color: var(--muted);
     }
 </style>
@@ -44,7 +69,13 @@
 {% block content %}
 <div class="auth-shell">
     <div class="auth-card">
-        <h1>Create TrustVault Account</h1>
+        <div class="auth-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            Private by default
+        </div>
+        <h1>Create your account</h1>
         <p class="muted" style="margin: 0 0 22px;">Uploads are private by default with full server-side access control.</p>
 
         <form method="POST">
@@ -63,7 +94,7 @@
                 </div>
             {% endfor %}
 
-            <button type="submit" class="btn btn-block" style="padding: 11px 16px; font-size: 14px; margin-top: 6px;">Create Account</button>
+            <button type="submit" class="btn btn-block" style="margin-top: 6px;">Create Account</button>
         </form>
 
         <div class="auth-footer">

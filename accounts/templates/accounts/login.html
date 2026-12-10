@@ -11,46 +11,59 @@
         padding: 16px 0;
     }
     .auth-panel {
+        position: relative;
         width: 100%;
-        max-width: 440px;
+        max-width: 460px;
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: 32px;
+        border-radius: var(--radius);
+        padding: 34px;
         box-shadow: var(--shadow-md);
+    }
+    .auth-panel::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 34px;
+        right: 34px;
+        height: 3px;
+        border-radius: 0 0 999px 999px;
+        background: linear-gradient(90deg, var(--primary), var(--accent), var(--warning));
     }
     .auth-badge {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        font-size: 12px;
-        font-weight: 600;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 700;
         color: var(--primary);
         background: var(--primary-soft);
-        padding: 4px 10px;
+        border: 1px solid var(--primary);
+        padding: 6px 12px;
         border-radius: 999px;
-        margin-bottom: 14px;
+        margin-bottom: 16px;
     }
     .auth-panel h1 {
-        margin: 0 0 6px;
-        font-size: 24px;
+        margin: 0 0 8px;
+        font-size: 30px;
+        line-height: 1.15;
         letter-spacing: -0.02em;
     }
     .auth-links {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
         flex-wrap: wrap;
-        margin-top: 14px;
-        font-size: 13px;
+        margin-top: 16px;
+        font-size: 14.5px;
     }
     .auth-footer {
         text-align: center;
-        margin-top: 20px;
-        padding-top: 16px;
+        margin-top: 22px;
+        padding-top: 18px;
         border-top: 1px solid var(--border);
-        font-size: 13.5px;
+        font-size: 14.5px;
         color: var(--muted);
     }
 </style>
@@ -82,7 +95,7 @@
             </div>
             <input id="id_password" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
 
-            <button type="submit" class="btn btn-block" style="padding: 11px 16px; font-size: 14px;">Sign in</button>
+            <button type="submit" class="btn btn-block">Sign in</button>
         </form>
 
         <div class="auth-links">

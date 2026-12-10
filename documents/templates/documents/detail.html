@@ -16,7 +16,7 @@
         border: 1px solid var(--border-strong);
         border-radius: var(--radius-sm);
         overflow: hidden;
-        background: #0f172a;
+        background: var(--surface-alt);
     }
     .preview-bar {
         background: var(--surface-alt);
@@ -33,7 +33,7 @@
         height: 500px;
         border: none;
         display: block;
-        background: #fff;
+        background: var(--surface);
     }
 </style>
 {% endblock %}
@@ -47,7 +47,7 @@
     <div class="flex-between" style="align-items: flex-start;">
         <div>
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <h1 class="page-title" style="font-size: 24px;">{{ document.title }}</h1>
+                <h1 class="page-title" style="font-size: 28px;">{{ document.title }}</h1>
                 {% if effective_permission == 'OWNER' %}
                     <span class="badge badge-owner">Owner</span>
                 {% elif effective_permission == 'DOWNLOAD' %}
@@ -178,7 +178,7 @@
     </div>
 </div>
 
-<div class="card" style="border-color: #fecaca;">
+<div class="card" style="border-color: var(--danger-border);">
     <div class="flex-between">
         <div>
             <h2 class="card-title" style="color: var(--danger); margin-bottom: 4px;">Danger Zone</h2>
